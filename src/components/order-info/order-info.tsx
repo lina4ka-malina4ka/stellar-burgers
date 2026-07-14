@@ -1,23 +1,43 @@
-import { FC, useMemo } from 'react';
+import { FC, useEffect, useMemo } from 'react';
+import { useParams } from 'react-router-dom';
+
 import { Preloader } from '../ui/preloader';
 import { OrderInfoUI } from '../ui/order-info';
 import { TIngredient } from '@utils-types';
 
+import { useDispatch, useSelector } from '../../services/store';
+import { selectIngredients } from '../../services/slices/ingredientsSlice';
+import {
+  fetchOrderByNumber,
+  selectCurrentOrderLoading,
+  selectOrderByNumber
+} from '../../services/slices/feedSlice';
+import { selectProfileOrderByNumber } from '../../services/slices/profileOrdersSlice';
+
 export const OrderInfo: FC = () => {
-  /** TODO: взять переменные orderData и ingredients из стора */
-  const orderData = {
-    createdAt: '',
-    ingredients: [],
-    _id: '',
-    status: '',
-    name: '',
-    updatedAt: 'string',
-    number: 0
-  };
+  const dispatch = useDispatch();
+  const { number } = useParams();
 
-  const ingredients: TIngredient[] = [];
+  const orderNumber = number ? Number(number) : undefined;
+  if (!orderNumber || Number.isNaN(orderNumber)) {
+    return (
+      <p className='text text_type_main-medium pt-30 pl-10'>Заказ не найден</p>
+    );
+  }
 
-  /* Готовим данные для отображения */
+  const ingredients = useSelector(selectIngredients);
+  const feedOrderData = useSelector(selectOrderByNumber(orderNumber));
+  const profileOrderData = useSelector(selectProfileOrderByNumber(orderNumber));
+
+  const orderData = feedOrderData || profileOrderData;
+  const isCurrentOrderLoading = useSelector(selectCurrentOrderLoading);
+
+  useEffect(() => {
+    if (orderNumber && !orderData) {
+      dispatch(fetchOrderByNumber(orderNumber));
+    }
+  }, [dispatch, orderNumber, orderData]);
+
   const orderInfo = useMemo(() => {
     if (!orderData || !ingredients.length) return null;
 
@@ -31,6 +51,7 @@ export const OrderInfo: FC = () => {
       (acc: TIngredientsWithCount, item) => {
         if (!acc[item]) {
           const ingredient = ingredients.find((ing) => ing._id === item);
+
           if (ingredient) {
             acc[item] = {
               ...ingredient,
@@ -59,7 +80,7 @@ export const OrderInfo: FC = () => {
     };
   }, [orderData, ingredients]);
 
-  if (!orderInfo) {
+  if (isCurrentOrderLoading || !orderInfo) {
     return <Preloader />;
   }
 
