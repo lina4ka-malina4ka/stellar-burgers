@@ -3,7 +3,8 @@ import {
   Route,
   Routes,
   useLocation,
-  useNavigate
+  useNavigate,
+  useParams
 } from 'react-router-dom';
 import type { Location } from 'react-router-dom';
 
@@ -35,6 +36,35 @@ import { fetchIngredients } from '../../services/slices/ingredientsSlice';
 import { useDispatch, useSelector } from '../../services/store';
 import { checkUserAuth } from '../../services/slices/userSlice';
 
+type TOrderModalProps = {
+  onClose: () => void;
+};
+
+const OrderModal = ({ onClose }: TOrderModalProps) => {
+  const { number } = useParams();
+
+  const orderNumber = Number(number);
+
+  const title =
+    number && !Number.isNaN(orderNumber)
+      ? `#${orderNumber.toString().padStart(6, '0')}`
+      : '#';
+
+  return (
+    <Modal title={title} onClose={onClose}>
+      <OrderInfo />
+    </Modal>
+  );
+};
+const IngredientDetailsPage = () => (
+  <main className={styles.detailPageWrap}>
+    <h1 className={`text text_type_main-large ${styles.detailHeader}`}>
+      Детали ингредиента
+    </h1>
+
+    <IngredientDetails />
+  </main>
+);
 const AppRoutes = () => {
   const dispatch = useDispatch();
 
@@ -129,14 +159,14 @@ const AppRoutes = () => {
           }
         />
 
-        <Route path='/ingredients/:id' element={<IngredientDetails />} />
+        <Route path='/ingredients/:id' element={<IngredientDetailsPage />} />
         <Route path='/feed/:number' element={<OrderInfo />} />
 
         <Route
           path='/profile/orders/:number'
           element={
             <ProtectedRoute>
-              <OrderInfo />
+              <OrderModal onClose={handleCloseModal} />
             </ProtectedRoute>
           }
         />
@@ -157,11 +187,7 @@ const AppRoutes = () => {
 
           <Route
             path='/feed/:number'
-            element={
-              <Modal title='' onClose={handleCloseModal}>
-                <OrderInfo />
-              </Modal>
-            }
+            element={<OrderModal onClose={handleCloseModal} />}
           />
 
           <Route

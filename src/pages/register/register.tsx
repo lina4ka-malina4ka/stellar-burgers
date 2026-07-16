@@ -22,7 +22,8 @@ export const Register: FC = () => {
       .unwrap()
       .then(() => {
         navigate('/', { replace: true });
-      });
+      })
+      .catch(() => undefined);
   };
 
   return (

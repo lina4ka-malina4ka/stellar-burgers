@@ -18,48 +18,65 @@ export const OrderInfo: FC = () => {
   const dispatch = useDispatch();
   const { number } = useParams();
 
-  const orderNumber = number ? Number(number) : undefined;
-  if (!orderNumber || Number.isNaN(orderNumber)) {
-    return (
-      <p className='text text_type_main-medium pt-30 pl-10'>Заказ не найден</p>
-    );
-  }
+  const orderNumber = Number(number);
+  const isOrderNumberValid =
+    Boolean(number) && Number.isFinite(orderNumber) && orderNumber > 0;
 
+  /*
+   * Все хуки вызываются до условных return.
+   * При некорректном параметре в селекторы передаётся undefined.
+   */
   const ingredients = useSelector(selectIngredients);
-  const feedOrderData = useSelector(selectOrderByNumber(orderNumber));
-  const profileOrderData = useSelector(selectProfileOrderByNumber(orderNumber));
 
-  const orderData = feedOrderData || profileOrderData;
+  const feedOrderData = useSelector(
+    selectOrderByNumber(isOrderNumberValid ? orderNumber : undefined)
+  );
+
+  const profileOrderData = useSelector(
+    selectProfileOrderByNumber(isOrderNumberValid ? orderNumber : undefined)
+  );
+
   const isCurrentOrderLoading = useSelector(selectCurrentOrderLoading);
 
+  const orderData = feedOrderData || profileOrderData;
+
   useEffect(() => {
-    if (orderNumber && !orderData) {
+    if (isOrderNumberValid && !orderData) {
       dispatch(fetchOrderByNumber(orderNumber));
     }
-  }, [dispatch, orderNumber, orderData]);
+  }, [dispatch, isOrderNumberValid, orderData, orderNumber]);
 
   const orderInfo = useMemo(() => {
-    if (!orderData || !ingredients.length) return null;
+    if (!orderData || !ingredients.length) {
+      return null;
+    }
 
-    const date = new Date(orderData.createdAt);
+    type TIngredientWithCount = TIngredient & {
+      count: number;
+    };
 
     type TIngredientsWithCount = {
-      [key: string]: TIngredient & { count: number };
+      [key: string]: TIngredientWithCount;
     };
 
     const ingredientsInfo = orderData.ingredients.reduce(
-      (acc: TIngredientsWithCount, item) => {
-        if (!acc[item]) {
-          const ingredient = ingredients.find((ing) => ing._id === item);
+      (acc: TIngredientsWithCount, ingredientId) => {
+        const existingIngredient = acc[ingredientId];
 
-          if (ingredient) {
-            acc[item] = {
-              ...ingredient,
-              count: 1
-            };
-          }
-        } else {
-          acc[item].count++;
+        if (existingIngredient) {
+          existingIngredient.count += 1;
+          return acc;
+        }
+
+        const ingredient = ingredients.find(
+          (item) => item._id === ingredientId
+        );
+
+        if (ingredient) {
+          acc[ingredientId] = {
+            ...ingredient,
+            count: 1
+          };
         }
 
         return acc;
@@ -68,17 +85,26 @@ export const OrderInfo: FC = () => {
     );
 
     const total = Object.values(ingredientsInfo).reduce(
-      (acc, item) => acc + item.price * item.count,
+      (sum, ingredient) => sum + ingredient.price * ingredient.count,
       0
     );
 
     return {
       ...orderData,
       ingredientsInfo,
-      date,
+      date: new Date(orderData.createdAt),
       total
     };
   }, [orderData, ingredients]);
+
+  /*
+   * Условные возвраты находятся только после всех хуков.
+   */
+  if (!isOrderNumberValid) {
+    return (
+      <p className='text text_type_main-medium pt-30 pl-10'>Заказ не найден</p>
+    );
+  }
 
   if (isCurrentOrderLoading || !orderInfo) {
     return <Preloader />;

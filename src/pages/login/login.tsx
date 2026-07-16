@@ -26,7 +26,8 @@ export const Login: FC = () => {
       .unwrap()
       .then(() => {
         navigate(from, { replace: true });
-      });
+      })
+      .catch(() => undefined);
   };
 
   return (

@@ -20,10 +20,12 @@
 }
 
 .detailPageWrap {
-  margin: 120px auto;
+  width: 640px;
+  margin: 120px auto 0;
 }
 
 .detailHeader {
+  margin: 0;
   text-align: center;
 }
 

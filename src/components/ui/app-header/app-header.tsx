@@ -1,5 +1,5 @@
 import React, { FC } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 
 import styles from './app-header.module.css';
 import { TAppHeaderUIProps } from './type';
@@ -12,32 +12,33 @@ import {
 } from '@zlden/react-developer-burger-ui-components';
 
 export const AppHeaderUI: FC<TAppHeaderUIProps> = ({ userName }) => {
-  const { pathname } = useLocation();
-
-  const isConstructorActive =
-    pathname === '/' || pathname.startsWith('/ingredients');
-
-  const isFeedActive = pathname.startsWith('/feed');
-
-  const isProfileActive = pathname.startsWith('/profile');
-
-  const getLinkClassName = (isActive: boolean) =>
+  const getLinkClassName = ({ isActive }: { isActive: boolean }) =>
     `${styles.link} ${isActive ? styles.link_active : ''}`;
 
   return (
     <header className={styles.header}>
       <nav className={`${styles.menu} p-4`}>
         <div className={styles.menu_part_left}>
-          <NavLink to='/' className={getLinkClassName(isConstructorActive)}>
-            <BurgerIcon type={isConstructorActive ? 'primary' : 'secondary'} />
-            <p className='text text_type_main-default ml-2 mr-10'>
-              Конструктор
-            </p>
+          <NavLink to='/' end className={getLinkClassName}>
+            {({ isActive }) => (
+              <>
+                <BurgerIcon type={isActive ? 'primary' : 'secondary'} />
+                <p className='text text_type_main-default ml-2 mr-10'>
+                  Конструктор
+                </p>
+              </>
+            )}
           </NavLink>
 
-          <NavLink to='/feed' className={getLinkClassName(isFeedActive)}>
-            <ListIcon type={isFeedActive ? 'primary' : 'secondary'} />
-            <p className='text text_type_main-default ml-2'>Лента заказов</p>
+          <NavLink to='/feed' className={getLinkClassName}>
+            {({ isActive }) => (
+              <>
+                <ListIcon type={isActive ? 'primary' : 'secondary'} />
+                <p className='text text_type_main-default ml-2'>
+                  Лента заказов
+                </p>
+              </>
+            )}
           </NavLink>
         </div>
 
@@ -47,14 +48,20 @@ export const AppHeaderUI: FC<TAppHeaderUIProps> = ({ userName }) => {
 
         <NavLink
           to='/profile'
-          className={`${getLinkClassName(isProfileActive)} ${
-            styles.link_position_last
-          }`}
+          className={({ isActive }) =>
+            `${styles.link} ${styles.link_position_last} ${
+              isActive ? styles.link_active : ''
+            }`
+          }
         >
-          <ProfileIcon type={isProfileActive ? 'primary' : 'secondary'} />
-          <p className='text text_type_main-default ml-2'>
-            {userName || 'Личный кабинет'}
-          </p>
+          {({ isActive }) => (
+            <>
+              <ProfileIcon type={isActive ? 'primary' : 'secondary'} />
+              <p className='text text_type_main-default ml-2'>
+                {userName || 'Личный кабинет'}
+              </p>
+            </>
+          )}
         </NavLink>
       </nav>
     </header>

@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { v4 as uuidv4 } from 'uuid';
+
 import type { TConstructorIngredient, TIngredient } from '@utils-types';
 import type { RootState } from '../store';
 
@@ -17,12 +18,21 @@ const burgerConstructorSlice = createSlice({
   name: 'burgerConstructor',
   initialState,
   reducers: {
-    addIngredient: (state, action: PayloadAction<TIngredient>) => {
-      if (action.payload.type === 'bun') {
-        state.bun = action.payload;
-      } else {
-        state.ingredients.push({ ...action.payload, id: uuidv4() });
-      }
+    addIngredient: {
+      reducer: (state, action: PayloadAction<TConstructorIngredient>) => {
+        if (action.payload.type === 'bun') {
+          state.bun = action.payload;
+        } else {
+          state.ingredients.push(action.payload);
+        }
+      },
+
+      prepare: (ingredient: TIngredient) => ({
+        payload: {
+          ...ingredient,
+          id: uuidv4()
+        }
+      })
     },
 
     removeIngredient: (state, action: PayloadAction<string>) => {
@@ -34,9 +44,12 @@ const burgerConstructorSlice = createSlice({
     moveIngredientUp: (state, action: PayloadAction<number>) => {
       const index = action.payload;
 
-      if (index <= 0) return;
+      if (index <= 0) {
+        return;
+      }
 
       const ingredient = state.ingredients[index];
+
       state.ingredients[index] = state.ingredients[index - 1];
       state.ingredients[index - 1] = ingredient;
     },
@@ -44,9 +57,12 @@ const burgerConstructorSlice = createSlice({
     moveIngredientDown: (state, action: PayloadAction<number>) => {
       const index = action.payload;
 
-      if (index >= state.ingredients.length - 1) return;
+      if (index >= state.ingredients.length - 1) {
+        return;
+      }
 
       const ingredient = state.ingredients[index];
+
       state.ingredients[index] = state.ingredients[index + 1];
       state.ingredients[index + 1] = ingredient;
     },
