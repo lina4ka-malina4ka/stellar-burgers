@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   BrowserRouter,
   Route,
@@ -30,11 +31,12 @@ import {
   OrderInfo,
   ProtectedRoute
 } from '@components';
-import { useEffect } from 'react';
+
 import { Preloader } from '@ui';
+
 import { fetchIngredients } from '../../services/slices/ingredientsSlice';
-import { useDispatch, useSelector } from '../../services/store';
 import { checkUserAuth } from '../../services/slices/userSlice';
+import { useDispatch, useSelector } from '../../services/store';
 
 type TOrderModalProps = {
   onClose: () => void;
@@ -56,6 +58,7 @@ const OrderModal = ({ onClose }: TOrderModalProps) => {
     </Modal>
   );
 };
+
 const IngredientDetailsPage = () => (
   <main className={styles.detailPageWrap}>
     <h1 className={`text text_type_main-large ${styles.detailHeader}`}>
@@ -65,18 +68,19 @@ const IngredientDetailsPage = () => (
     <IngredientDetails />
   </main>
 );
+
 const AppRoutes = () => {
   const dispatch = useDispatch();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const { ingredients, isIngredientsLoading, error } = useSelector(
     (state) => state.ingredients
   );
 
-  const location = useLocation();
-  const navigate = useNavigate();
-
   const state = location.state as { background?: Location } | null;
   const background = state?.background;
+
   useEffect(() => {
     if (!ingredients.length) {
       dispatch(fetchIngredients());
@@ -94,6 +98,7 @@ const AppRoutes = () => {
   return (
     <div className={styles.app}>
       <AppHeader />
+
       {isIngredientsLoading && <Preloader />}
 
       {error && (
@@ -101,8 +106,10 @@ const AppRoutes = () => {
           {error}
         </div>
       )}
+
       <Routes location={background || location}>
         <Route path='/' element={<ConstructorPage />} />
+
         <Route path='/feed' element={<Feed />} />
 
         <Route
@@ -160,13 +167,14 @@ const AppRoutes = () => {
         />
 
         <Route path='/ingredients/:id' element={<IngredientDetailsPage />} />
+
         <Route path='/feed/:number' element={<OrderInfo />} />
 
         <Route
           path='/profile/orders/:number'
           element={
             <ProtectedRoute>
-              <OrderModal onClose={handleCloseModal} />
+              <OrderInfo />
             </ProtectedRoute>
           }
         />
@@ -194,9 +202,7 @@ const AppRoutes = () => {
             path='/profile/orders/:number'
             element={
               <ProtectedRoute>
-                <Modal title='' onClose={handleCloseModal}>
-                  <OrderInfo />
-                </Modal>
+                <OrderModal onClose={handleCloseModal} />
               </ProtectedRoute>
             }
           />
